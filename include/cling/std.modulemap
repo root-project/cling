@@ -125,10 +125,6 @@ module "std" [system] {
     export *
     header "ctime"
   }
-//  module "ctype.h" {
-//    export *
-//    header "ctype.h"
-//  }
   module "cwchar" {
     export *
     header "cwchar"
@@ -175,15 +171,6 @@ module "std" [system] {
     export bits_alloc_traits_h
     header "future"
   }
-/*  module "hash_map" {
-    export *
-    header "hash_map"
-  }
-  module "hash_set" {
-    export *
-    header "hash_set"
-  }
-  */
   module "initializer_list" {
     export *
     header "initializer_list"
@@ -204,10 +191,6 @@ module "std" [system] {
     export *
     header "iostream"
   }
-//  module "iostream.h" {
-//    export *
-//    header "iostream.h"
-//  }
   module "istream" {
     export *
     header "istream"
@@ -228,18 +211,10 @@ module "std" [system] {
     export *
     header "locale"
   }
-//  module "locale.h" {
-//    export *
-//    header "locale.h"
-//  }
   module "map" {
     export *
     header "map"
   }
-//  module "math.h" {
-//    export *
-//    header "math.h"
-//  }
   module "memory" {
     export *
     header "memory"
@@ -300,10 +275,6 @@ module "std" [system] {
     export *
     header "set"
   }
-//  module "setjmp.h" {
-//    export *
-//    header "setjmp.h"
-//  }
   module "span" {
     requires cplusplus20
     export *
@@ -335,18 +306,10 @@ module "std" [system] {
     export *
     header "string_view"
   }
-//  module "string.h" {
-//    export *
-//    header "string.h"
- // }
   module "system_error" {
     export *
     header "system_error"
   }
-//  module "tgmath.h" {
-//    export *
-//    header "tgmath.h"
-//  }
   module "thread" {
     export *
     header "thread"
@@ -409,15 +372,6 @@ module "std" [system] {
     export *
     header "ext/functional"
   }
-/*  module "ext/hash_map" {
-    export *
-    header "ext/hash_map"
-  }
-  module "ext/hash_set" {
-    export *
-    header "ext/hash_set"
-  }
-*/
   module "ext/numeric" {
     export *
     header "ext/numeric"
