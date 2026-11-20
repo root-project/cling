@@ -388,11 +388,9 @@ namespace cling {
 
     // FIXME: gCling should be const so assignemnt is a compile time error.
     // Currently the name mangling is coming up wrong for the const version
-    // (on OS X at least, so probably Linux too) and the JIT thinks the symbol
-    // is undefined in a child Interpreter.  And speaking of children, should
-    // gCling actually be thisCling, so a child Interpreter can only access
-    // itself? One could use a macro (simillar to __dso_handle) to block
-    // assignemnt and get around the mangling issue.
+    // (on OS X at least, so probably Linux too). One could use a macro
+    // (simillar to __dso_handle) to block assignemnt and get around the
+    // mangling issue.
     const char* Linkage = LangOpts.CPlusPlus ? "extern \"C\"" : "";
     if (!NoRuntime) {
       if (LangOpts.CPlusPlus) {
@@ -439,22 +437,21 @@ namespace cling {
     // #define __dso_handle is used to mitigate the following problems:
     //  1. Type of __dso_handle is void* making assignemnt to it legal
     //  2. Making it void* const in cling would mean possible type mismatch
-    //  3. Cannot override void* __dso_handle in child Interpreter
-    //  4. On Unix where the symbol actually exists, __dso_handle will be
+    //  3. On Unix where the symbol actually exists, __dso_handle will be
     //     linked into the code before the JIT can say otherwise, so:
     //      [cling] __dso_handle // codegened __dso_handle always printed
     //      [cling] __cxa_atexit(f, 0, __dso_handle) // seg-fault
-    //  5. Code that actually uses __dso_handle will fail as a declaration is
+    //  4. Code that actually uses __dso_handle will fail as a declaration is
     //     needed which is not possible with the macro.
-    //  6. Assuming 4 is sorted out in user code, calling __cxa_atexit through
+    //  5. Assuming 3 is sorted out in user code, calling __cxa_atexit through
     //     atexit below isn't linking to the __dso_handle symbol.
+
+    if (EmitDefinitions)
+      Strm << "#define __dso_handle ((void*)" << ThisP << ")\n";
 
     // Use __cxa_atexit to intercept all of the following routines
     Strm << Linkage << " int __cxa_atexit(void (*f)(void*), void*, void*) "
          << cxa_atexit_is_noexcept << ";\n";
-
-    if (EmitDefinitions)
-      Strm << "#define __dso_handle ((void*)" << ThisP << ")\n";
 
     // C atexit, std::atexit -- registered by GenericLLVMIRPlatformSupport
 
