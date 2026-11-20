@@ -340,9 +340,8 @@ namespace cling {
     initializeVirtualFile();
   }
 
-  bool
-  IncrementalParser::Initialize(llvm::SmallVectorImpl<ParseResultTransaction>&
-                                result, bool isChildInterpreter) {
+  bool IncrementalParser::Initialize(
+      llvm::SmallVectorImpl<ParseResultTransaction>& result) {
     m_TransactionPool.reset(new TransactionPool);
     if (hasCodeGenerator())
       getCodeGenerator()->Initialize(getCI()->getASTContext());
@@ -392,7 +391,7 @@ namespace cling {
 
     // If I belong to the parent Interpreter, am using C++, and -noruntime
     // wasn't given on command line, then #include <new> and check ABI
-    if (!isChildInterpreter && m_CI->getLangOpts().CPlusPlus &&
+    if (m_CI->getLangOpts().CPlusPlus &&
         !m_Interpreter->getOptions().NoRuntime) {
       // <new> is needed by the ValuePrinter so it's a good thing to include it.
       // We need to include it to determine the version number of the standard
@@ -999,7 +998,7 @@ namespace cling {
     }
   }
 
-  void IncrementalParser::SetTransformers(bool isChildInterpreter) {
+  void IncrementalParser::SetTransformers() {
     // Add transformers to the IncrementalParser, which owns them
     Sema* TheSema = &m_CI->getSema();
     // if the interpreter compiles ptx code, some transformers should not be
@@ -1031,8 +1030,7 @@ namespace cling {
       WrapperTransformers.emplace_back(new ValuePrinterSynthesizer(TheSema));
     WrapperTransformers.emplace_back(new DeclExtractor(TheSema));
     if (!m_Interpreter->getOptions().NoRuntime && !isCUDADevice)
-      WrapperTransformers.emplace_back(new ValueExtractionSynthesizer(TheSema,
-                                                           isChildInterpreter));
+      WrapperTransformers.emplace_back(new ValueExtractionSynthesizer(TheSema));
     WrapperTransformers.emplace_back(new CheckEmptyTransactionTransformer(TheSema));
 
     m_Consumer->SetTransformers(std::move(ASTTransformers),

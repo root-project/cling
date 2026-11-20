@@ -122,8 +122,7 @@ namespace cling {
     ///
     bool isValid(bool initialized = true) const;
 
-    bool Initialize(llvm::SmallVectorImpl<ParseResultTransaction>& result,
-                    bool isChildInterpreter);
+    bool Initialize(llvm::SmallVectorImpl<ParseResultTransaction>& result);
     clang::CompilerInstance* getCI() const { return m_CI.get(); }
     clang::Parser* getParser() const { return m_Parser.get(); }
     clang::CodeGenerator* getCodeGenerator() const { return m_CodeGen; }
@@ -234,7 +233,7 @@ namespace cling {
 
     ///\brief Add the trnasformers to the Incremental Parser.
     ///
-    void SetTransformers(bool isChildInterpreter);
+    void SetTransformers();
 
   private:
     ///\brief Finalizes the consumers (e.g. CodeGen) on a transaction.

@@ -298,7 +298,7 @@ namespace cling {
 
     llvm::SmallVector<IncrementalParser::ParseResultTransaction, 2>
       IncrParserTransactions;
-    if (!m_IncrParser->Initialize(IncrParserTransactions, /*isChildInterpreter=*/false)) {
+    if (!m_IncrParser->Initialize(IncrParserTransactions)) {
       // Initialization is not going well, but we still have to commit what
       // we've been given. Don't clear the DiagnosticsConsumer so the caller
       // can inspect any errors that have been generated.
@@ -326,7 +326,7 @@ namespace cling {
     for (auto&& I: IncrParserTransactions)
       m_IncrParser->commitTransaction(I);
 
-    m_IncrParser->SetTransformers(/*isChildInterpreter=*/false);
+    m_IncrParser->SetTransformers();
 
     this->withLLVMContextDo([](llvm::LLVMContext* Ctx) {
       if (!Ctx) {
