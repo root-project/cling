@@ -91,7 +91,6 @@ add_cling_library(clingInterpreter OBJECT
   DynamicLookup.cpp
   DynamicExprInfo.cpp
   Exception.cpp
-  ExternalInterpreterSource.cpp
   ForwardDeclPrinter.cpp
   IncrementalCUDADeviceCompiler.cpp
   IncrementalExecutor.cpp

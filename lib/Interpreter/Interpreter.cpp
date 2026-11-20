@@ -17,7 +17,6 @@
 #include "DeclCollector.h"
 #include "DynamicLookup.h"
 #include "EnterUserCodeRAII.h"
-#include "ExternalInterpreterSource.h"
 #include "ForwardDeclPrinter.h"
 #include "IncrementalExecutor.h"
 #include "IncrementalParser.h"
