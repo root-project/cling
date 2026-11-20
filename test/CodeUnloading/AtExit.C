@@ -9,10 +9,9 @@
 // RUN: cat %s | %cling -Xclang -verify 2>&1 | FileCheck %s
 // FIXME: cat %s | %cling -fsyntax-only -Xclang -verify 2>&1
 
-// Test to check functions registered via atexit are intercepted, and __dso_handle
-// is properly overridden in for child interpreters.
+// Test to check functions registered via atexit are intercepted.
 #include <cstdlib>
-#include "cling/Interpreter/Interpreter.h"
+#include <cstdio>
 
 
 static void atexit_1() {
@@ -50,17 +49,6 @@ static void atexitC() { printf("atexitC\n"); }
 // CHECK-NEXT: atexitA
 
 atexit(atexit_3);
-
-cling::Interpreter * gChild = 0;
-{
-  const char* kArgV[1] = {"cling"};
-  cling::Interpreter ChildInterp(*gCling, 1, kArgV);
-  gChild = &ChildInterp;
-  ChildInterp.declare("static void atexit_c() { printf(\"atexit_c %d\\n\", gChild==__dso_handle); }");
-  ChildInterp.execute("atexit(atexit_c);");
-}
-// ChildInterp
-// CHECK: atexit_c 1
 
 static void atexit_f() {
   printf("atexit_f %s\n", gCling==__dso_handle ? "true" : "false");

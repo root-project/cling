@@ -344,14 +344,6 @@ namespace cling {
     ///
     void ShutDown();
 
-    ///\brief The target constructor to be called from both the delegating
-    /// constructors. parentInterp might be nullptr.
-    ///
-    Interpreter(int argc, const char* const* argv, const char* llvmdir,
-                const ModuleFileExtensions& moduleExtensions,
-                void *extraLibHandle, bool noRuntime,
-                const Interpreter* parentInterp);
-
   public:
     ///\brief Constructor for Interpreter.
     ///
@@ -363,24 +355,7 @@ namespace cling {
     ///
     Interpreter(int argc, const char* const* argv, const char* llvmdir = LLVM_PATH,
                 const ModuleFileExtensions& moduleExtensions = {},
-                void *extraLibHandle = nullptr, bool noRuntime = false)
-        : Interpreter(argc, argv, llvmdir, moduleExtensions, extraLibHandle,
-                      noRuntime, nullptr) {}
-
-    ///\brief Constructor for child Interpreter.
-    /// If the parent Interpreter has a replacement DiagnosticConsumer, it is
-    /// inherited by the child (not owned).
-    ///\param[in] parentInterpreter - the  parent interpreter of this interpreter
-    ///\param[in] argc - no. of args.
-    ///\param[in] argv - arguments passed when driver is invoked.
-    ///\param[in] llvmdir - ???
-    ///\param[in] extraLibHandle - resolve symbols also from this dylib
-    ///\param[in] noRuntime - flag to control the presence of runtime universe
-    ///
-    Interpreter(const Interpreter& parentInterpreter, int argc,
-                const char* const* argv, const char* llvmdir = LLVM_PATH,
-                const ModuleFileExtensions& moduleExtensions = {},
-                void *extraLibHandle = nullptr, bool noRuntime = true);
+                void *extraLibHandle = nullptr, bool noRuntime = false);
 
     virtual ~Interpreter();
 

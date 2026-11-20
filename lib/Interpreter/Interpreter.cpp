@@ -188,11 +188,7 @@ namespace cling {
     return Opts.ShowVersion || Opts.Help;
   }
 
-  static void setupCallbacks(Interpreter& Interp,
-                             const Interpreter* parentInterp) {
-    // We need InterpreterCallbacks only if it is a parent Interpreter.
-    if (parentInterp) return;
-
+  static void setupCallbacks(Interpreter& Interp) {
     // Disable suggestions for ROOT
     bool showSuggestions =
         !llvm::StringRef(ClingStringify(CLING_VERSION)).starts_with("ROOT");
@@ -205,14 +201,13 @@ namespace cling {
   Interpreter::Interpreter(int argc, const char* const *argv,
                            const char* llvmdir /*= 0*/,
                            const ModuleFileExtensions& moduleExtensions,
-                           void *extraLibHandle, bool noRuntime,
-                           const Interpreter* parentInterp) :
+                           void *extraLibHandle, bool noRuntime) :
     m_Opts(argc, argv),
-    m_UniqueCounter(parentInterp ? parentInterp->m_UniqueCounter + 1 : 0),
+    m_UniqueCounter(0),
     m_PrintDebug(false), m_DynamicLookupDeclared(false),
     m_DynamicLookupEnabled(false), m_RawInputEnabled(false),
     m_RuntimeOptions{},
-    m_OptLevel(parentInterp ? parentInterp->m_OptLevel : -1) {
+    m_OptLevel(-1) {
 
     if (handleSimpleOptions(m_Opts))
       return;
@@ -290,7 +285,7 @@ namespace cling {
       // we can't setup the calls now because the clang PCH currently just
       // overwrites it in the Initialize method and we have no simple way to
       // initialize them earlier. We handle the non-modules case below.
-      setupCallbacks(*this, parentInterp);
+      setupCallbacks(*this);
     }
 
     if (m_Opts.CompilerOpts.CUDAHost && !isInSyntaxOnlyMode()) {
@@ -303,7 +298,7 @@ namespace cling {
 
     llvm::SmallVector<IncrementalParser::ParseResultTransaction, 2>
       IncrParserTransactions;
-    if (!m_IncrParser->Initialize(IncrParserTransactions, parentInterp)) {
+    if (!m_IncrParser->Initialize(IncrParserTransactions, /*isChildInterpreter=*/false)) {
       // Initialization is not going well, but we still have to commit what
       // we've been given. Don't clear the DiagnosticsConsumer so the caller
       // can inspect any errors that have been generated.
@@ -320,7 +315,7 @@ namespace cling {
     // our callbacks without fearing that they get overwritten by clang code.
     // The modules setup is handled above.
     if (!usingCxxModules) {
-      setupCallbacks(*this, parentInterp);
+      setupCallbacks(*this);
     }
 
     Initialize(noRuntime || m_Opts.NoRuntime, isInSyntaxOnlyMode());
@@ -331,7 +326,7 @@ namespace cling {
     for (auto&& I: IncrParserTransactions)
       m_IncrParser->commitTransaction(I);
 
-    m_IncrParser->SetTransformers(parentInterp);
+    m_IncrParser->SetTransformers(/*isChildInterpreter=*/false);
 
     this->withLLVMContextDo([](llvm::LLVMContext* Ctx) {
       if (!Ctx) {
@@ -341,42 +336,6 @@ namespace cling {
         internal::symbol_requester();
       }
     });
-  }
-
-  ///\brief Constructor for the child Interpreter.
-  /// Passing the parent Interpreter as an argument.
-  ///
-  Interpreter::Interpreter(const Interpreter &parentInterpreter, int argc,
-                           const char* const *argv,
-                           const char* llvmdir /*= 0*/,
-                           const ModuleFileExtensions& moduleExtensions/*={}*/,
-                           void *ExtraLibHandle, bool noRuntime /*= true*/) :
-    Interpreter(argc, argv, llvmdir, moduleExtensions, ExtraLibHandle, noRuntime,
-                &parentInterpreter) {
-    // Do the "setup" of the connection between this interpreter and
-    // its parent interpreter.
-    if (CompilerInstance* CI = getCIOrNull()) {
-      // The "bridge" between the interpreters.
-      ExternalInterpreterSource *myExternalSource =
-        new ExternalInterpreterSource(&parentInterpreter, this);
-
-      llvm::IntrusiveRefCntPtr <ExternalASTSource>
-        astContextExternalSource(myExternalSource);
-
-      CI->getASTContext().setExternalSource(astContextExternalSource);
-
-      // Inform the Translation Unit Decl of I2 that it has to search somewhere
-      // else to find the declarations.
-      CI->getASTContext().getTranslationUnitDecl()->setHasExternalVisibleStorage(true);
-
-      // Give my IncrementalExecutor a pointer to the Incremental executor of the
-      // parent Interpreter.
-      m_Executor->registerExternalIncrementalExecutor(
-          *parentInterpreter.m_Executor);
-
-      if (auto C = parentInterpreter.m_IncrParser->getDiagnosticConsumer())
-        m_IncrParser->setDiagnosticConsumer(C, /*Own=*/false);
-    }
   }
 
   Interpreter::~Interpreter() {
