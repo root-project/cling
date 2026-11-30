@@ -61,11 +61,6 @@ IncrementalExecutor::IncrementalExecutor(clang::DiagnosticsEngine& /*diags*/,
 
 IncrementalExecutor::~IncrementalExecutor() {}
 
-void IncrementalExecutor::registerExternalIncrementalExecutor(
-    IncrementalExecutor& IE) {
-  m_JIT->addGenerator(IE.m_JIT->getGenerator());
-}
-
 void IncrementalExecutor::runAtExitFuncs() {
   // It is legal to register an atexit handler from within another atexit
   // handler and furthor-more the standard says they need to run in reverse

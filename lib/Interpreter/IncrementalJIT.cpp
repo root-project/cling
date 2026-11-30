@@ -386,35 +386,6 @@ Error RTDynamicLibrarySearchGenerator::tryToGenerate(
   return JD.define(absoluteSymbols(std::move(NewSymbols)), CurrentRT());
 }
 
-/// A definition generator that calls a user-provided function that is
-/// responsible for providing symbol addresses.
-/// This is used by `IncrementalJIT::getGenerator()` to yield a generator that
-/// resolves symbols defined in the IncrementalJIT object on which the function
-/// is called, which in turn may be used to provide lookup across different
-/// IncrementalJIT instances.
-class DelegateGenerator : public DefinitionGenerator {
-  using LookupFunc = std::function<Expected<llvm::orc::ExecutorAddr>(StringRef)>;
-  LookupFunc lookup;
-
-public:
-  DelegateGenerator(LookupFunc lookup) : lookup(lookup) {}
-
-  Error tryToGenerate(LookupState& LS, LookupKind K, JITDylib& JD,
-                      JITDylibLookupFlags JDLookupFlags,
-                      const SymbolLookupSet& LookupSet) override {
-    SymbolMap Symbols;
-    for (auto& KV : LookupSet) {
-      auto Addr = lookup(*KV.first);
-      if (auto Err = Addr.takeError())
-        return Err;
-      Symbols[KV.first] = {Addr.get(), JITSymbolFlags::Exported};
-    }
-    if (Symbols.empty())
-      return Error::success();
-    return JD.define(absoluteSymbols(std::move(Symbols)));
-  }
-};
-
 static bool UseJITLink(const Triple& TT) {
   bool jitLink = false;
   // Auto-configure JITLink following the logic in
@@ -722,11 +693,6 @@ IncrementalJIT::IncrementalJIT(
     logAllUnhandledErrors(std::move(Err), errs(), "cling JIT session error: ");
   };
   Jit->getExecutionSession().setErrorReporter(ErrorReporter);
-}
-
-std::unique_ptr<llvm::orc::DefinitionGenerator> IncrementalJIT::getGenerator() {
-  return std::make_unique<DelegateGenerator>(
-      [&](StringRef Name) { return Jit->lookupLinkerMangled(Name); });
 }
 
 void IncrementalJIT::addModule(Transaction& T) {

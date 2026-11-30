@@ -147,11 +147,6 @@ namespace cling {
 
     ~IncrementalExecutor();
 
-    /// Register a different `IncrementalExecutor` object that can provide
-    /// addresses for external symbols.  This is used by child interpreters to
-    /// lookup symbols defined in the parent.
-    void registerExternalIncrementalExecutor(IncrementalExecutor& IE);
-
     void setCallbacks(InterpreterCallbacks* callbacks);
 
     ///\brief Return the LLJIT held by the IncrementalJIT
