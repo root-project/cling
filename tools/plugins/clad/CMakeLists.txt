@@ -114,6 +114,8 @@ elseif(CLAD_GIT_TAG)
        GIT_TAG ${CLAD_GIT_TAG}
        UPDATE_COMMAND "")
   set(_clad_restore_cmd COMMAND git checkout -q <SOURCE_DIR>)
+  # Listed too, so that the clone is reported at the end of the configuration.
+  set_property(GLOBAL APPEND PROPERTY ROOT_EXTERNAL_PROJECTS clad)
 else()
   # The CERN mirror of the GitHub release archive, then GitHub itself, as for
   # the other builtins.
