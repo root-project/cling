@@ -685,8 +685,7 @@ namespace cling {
 
                       // Make sure it is not just forward declared, and
                       // instantiate any templates.
-                      DeclContext *ctxt = const_cast<TagDecl*>(TD);
-                      if (!S.RequireCompleteDeclContext(SS, ctxt)) {
+                      if (!S.RequireCompleteDeclContext(SS, TD)) {
                         // Success, type is complete, instantiations have
                         // been done.
                         TheDecl = TD->getDefinition();
