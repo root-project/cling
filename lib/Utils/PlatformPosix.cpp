@@ -40,37 +40,36 @@ namespace platform {
 namespace {
   struct PointerCheck {
   private:
-    // A simple round-robin cache: what enters first, leaves first.
-    // MRU cache wasn't worth the extra CPU cycles.
-    static thread_local std::array<const void*, 8> lines;
-    static thread_local unsigned mostRecent;
+    // Pages recently found valid: a direct-mapped cache indexed by the page
+    // number. The validity is a property of the page, so caching pages rather
+    // than pointers saves an msync() call for every new address in an array,
+    // and a direct-mapped table keeps working when a loop touches more pages
+    // in turn than a small round-robin cache can hold.
+    static thread_local std::array<const void*, 64> lines;
     size_t page_size;
     size_t page_mask;
-
-    // Concurrent writes to the same cache element can result in invalid cache
-    // elements, causing pointer address not being available in the cache even
-    // though they should be, i.e. false cache misses. While can cause a
-    // slow-down, the cost for keeping the cache thread-local or atomic is
-    // much higher (yes, this was measured).
-    void push(const void* P) {
-      mostRecent = (mostRecent + 1) % lines.size();
-      lines[mostRecent] = P;
-    }
+    unsigned page_shift;
 
   public:
-    PointerCheck() : page_size(::sysconf(_SC_PAGESIZE)), page_mask(~(page_size - 1))
-    {
-       assert(IsPowerOfTwo(page_size));
+    PointerCheck()
+        : page_size(::sysconf(_SC_PAGESIZE)), page_mask(~(page_size - 1)),
+          page_shift(0) {
+      assert(IsPowerOfTwo(page_size));
+      while ((size_t(1) << page_shift) < page_size)
+        ++page_shift;
     }
 
     bool operator () (const void* P) {
-      // std::find is considerably slower, do manual search instead.
-      if (P == lines[0] || P == lines[1] || P == lines[2] || P == lines[3]
-          || P == lines[4] || P == lines[5] || P == lines[6] || P == lines[7])
-        return true;
-
       // Address of page containing P, assuming page_size is a power of 2
       void *base = (void *)(((size_t)P) & page_mask);
+      // Page 0 is never mapped. This also keeps the empty (null) cache lines
+      // from matching pointers into it, e.g. (int*)1.
+      if (!base)
+        return false;
+
+      const void*& line = lines[((size_t)base >> page_shift) % lines.size()];
+      if (line == base)
+        return true;
 
       // P is invalid only when msync returns -1 and sets errno to ENOMEM
       if (::msync(base, page_size, MS_ASYNC) != 0) {
@@ -78,7 +77,7 @@ namespace {
         return false;
       }
 
-      push(P);
+      line = base;
       return true;
     }
   private:
@@ -89,8 +88,7 @@ namespace {
        return n == 1;
     }
   };
-  thread_local std::array<const void*, 8> PointerCheck::lines = {{}};
-  thread_local unsigned PointerCheck::mostRecent = 0;
+  thread_local std::array<const void*, 64> PointerCheck::lines = {{}};
 }
 
 bool IsMemoryValid(const void *P) {
