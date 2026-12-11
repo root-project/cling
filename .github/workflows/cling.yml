@@ -47,6 +47,7 @@ jobs:
             -DCMAKE_C_COMPILER_LAUNCHER=sccache \
             -DCMAKE_CXX_COMPILER_LAUNCHER=sccache \
             -DLLVM_ENABLE_ASSERTIONS=ON \
+            -DLLVM_LIT_ARGS=-v \
             -DLLVM_TARGETS_TO_BUILD="host;NVPTX" \
             -DLLVM_ENABLE_PROJECTS="clang" \
             -DLLVM_EXTERNAL_PROJECTS=cling \
