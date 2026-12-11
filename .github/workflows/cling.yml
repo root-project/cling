@@ -43,14 +43,14 @@ jobs:
         working-directory: build
         run: |
           cmake ../llvm/llvm/ \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DCMAKE_C_COMPILER_LAUNCHER=sccache \
             -DCMAKE_CXX_COMPILER_LAUNCHER=sccache \
-            -DLLVM_EXTERNAL_PROJECTS=cling \
-            -DLLVM_EXTERNAL_CLING_SOURCE_DIR=../cling/ \
-            -DLLVM_ENABLE_PROJECTS="clang" \
+            -DLLVM_ENABLE_ASSERTIONS=ON \
             -DLLVM_TARGETS_TO_BUILD="host;NVPTX" \
-            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-            -DLLVM_ENABLE_ASSERTIONS=ON
+            -DLLVM_ENABLE_PROJECTS="clang" \
+            -DLLVM_EXTERNAL_PROJECTS=cling \
+            -DLLVM_EXTERNAL_CLING_SOURCE_DIR=../cling/
 
       - name: Build
         working-directory: build
