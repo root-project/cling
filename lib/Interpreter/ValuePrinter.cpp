@@ -321,20 +321,7 @@ namespace cling {
     if (!Start)
       return kNullPtrStr;
 
-    const char* End = Start + N;
-    bool IsValid = utils::isAddressValid(Start);
-    if (IsValid) {
-      // If we're gonnd do this, better make sure the end is valid too
-      // FIXME: getpagesize() & GetSystemInfo().dwPageSize might be better
-#if !defined(PAGE_SIZE)
-      enum { PAGE_SIZE = 1024 };
-#endif
-      while (!(IsValid = utils::isAddressValid(End)) && N > 1024) {
-        N -= PAGE_SIZE;
-        End = Start + N;
-      }
-    }
-    if (!IsValid) {
+    if (!utils::isAddressValid(Start)) {
       cling::smallstream Strm;
       Strm << static_cast<const void*>(Start) << kInvalidAddr;
       return Strm.str().str();
@@ -343,12 +330,20 @@ namespace cling {
     if (*Start == 0)
       return "\"\"";
 
-    // Copy the bytes until we get a null-terminator
+    // Copy the bytes until we get a null-terminator.
+    // Proceed in blocks that are a lower bound for the page size on typical
+    // platforms and validate the next block as we enter it.
+    constexpr uintptr_t kBlockSize = 1024;
+    const char* const End = Start + N;
     llvm::SmallString<1024> Buf;
     llvm::raw_svector_ostream Strm(Buf);
     Strm << "\"";
-    while (Start < End && *Start)
+    while (Start < End && *Start) {
       Strm << *Start++;
+      if (reinterpret_cast<uintptr_t>(Start) % kBlockSize == 0 && Start < End &&
+          !utils::isAddressValid(Start))
+        break;
+    }
     Strm << "\"";
 
     return Strm.str().str();
